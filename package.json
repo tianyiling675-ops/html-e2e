@@ -20,8 +20,9 @@
     "mocha": "12.0.3"
   },
   "scripts": {
-    "test": "npm run test-mocha && npm run test-cucumber && npm run test-package",
+    "test": "npm run test-ci && npm run test-mocha && npm run test-cucumber && npm run test-package",
     "test-package": "npm pack && cd test-package && npm install ../html-e2e-${npm_package_version}.tgz --no-save --package-lock false && mocha tests.spec.js --timeout 20000",
+    "test-ci": "node --test ci/*.spec.js",
     "test-mocha": "npm run test-doubles && npm run test-domain && npm run test-adapters && npm run test-integration",
     "test-domain": "mocha domain --recursive",
     "test-doubles": "mocha test-doubles --recursive",
@@ -29,8 +30,6 @@
     "test-integration": "mocha test-integration --recursive --timeout 60000",
     "test-mutation": "npx stryker run",
     "test-cucumber": "cucumber-js",
-    "patch": "npm version patch && git push --follow-tags",
-    "minor": "npm version minor && git push --follow-tags",
     "standard": "standard"
   },
   "repository": {
