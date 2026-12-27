@@ -13,9 +13,14 @@ function releaseLevel (commitMessages) {
 }
 
 function asksForMajor (message) {
-  return /(^|\s)#major\b/.test(message) || /^BREAKING CHANGE:/m.test(message)
+  return /(^|\s)#major\b/.test(title(message)) || /^BREAKING CHANGE:/m.test(message)
 }
 
 function asksForMinor (message) {
-  return /(^|\s)#minor\b/.test(message) || /^feat(\([^)]*\))?!?:/m.test(message)
+  return /(^|\s)#minor\b/.test(title(message)) || /^feat(\([^)]*\))?!?:/m.test(message)
+}
+
+// Squash merges put the PR description in the body, where a marker may only be mentioned, not requested
+function title (message) {
+  return message.split('\n')[0]
 }
