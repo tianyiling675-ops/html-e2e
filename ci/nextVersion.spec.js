@@ -2,42 +2,25 @@ const { describe, it } = require('node:test')
 const assert = require('node:assert')
 const nextVersion = require('./nextVersion')
 
-describe('next version to publish', function () {
-  function expectNextVersion ({ published = '2.3.10', commitMessages = ['any change'], expected }) {
-    const actual = nextVersion({ published, commitMessages })
-    assert.strictEqual(actual, expected,
-      `After ${published} with commits ${JSON.stringify(commitMessages)} the published version should be ${expected}, but it would be ${actual}`)
+const published = '2.3.10'
+
+const examples = [
+  { rule: 'publishes a patch for any change', commits: ['Update dependency mocha to v12'], expected: '2.3.11' },
+  { rule: 'publishes a minor when a commit asks for it with #minor', commits: ['fix typo', 'add getAll #minor'], expected: '2.4.0' },
+  { rule: 'publishes a minor for a conventional feat commit', commits: ['feat: add getAll method'], expected: '2.4.0' },
+  { rule: 'publishes a minor for a conventional feat commit with scope', commits: ['feat(table): read rows'], expected: '2.4.0' },
+  { rule: 'publishes a major when a commit asks for it with #major', commits: ['drop old api #major'], expected: '3.0.0' },
+  { rule: 'publishes a major for a breaking change', commits: ['feat: new api\n\nBREAKING CHANGE: get renamed'], expected: '3.0.0' },
+  { rule: 'does not publish a major for words that only contain "major"', commits: ['group all non-major updates'], expected: '2.3.11' },
+  { rule: 'does not publish a minor for words that only contain "feat"', commits: ['defeat flaky test'], expected: '2.3.11' }
+]
+
+describe(`next version to publish after ${published}`, function () {
+  for (const { rule, commits, expected } of examples) {
+    it(rule, function () {
+      const actual = nextVersion({ published, commitMessages: commits })
+      assert.strictEqual(actual, expected,
+        `With commits ${JSON.stringify(commits)} the published version should be ${expected}, but it would be ${actual}`)
+    })
   }
-
-  it('publishes a patch for any change', function () {
-    expectNextVersion({ published: '2.3.10', commitMessages: ['Update dependency mocha to v12'], expected: '2.3.11' })
-  })
-
-  it('publishes a minor when a commit asks for it with #minor', function () {
-    expectNextVersion({ published: '2.3.10', commitMessages: ['fix typo', 'add getAll #minor'], expected: '2.4.0' })
-  })
-
-  it('publishes a minor for a conventional feat commit', function () {
-    expectNextVersion({ published: '2.3.10', commitMessages: ['feat: add getAll method'], expected: '2.4.0' })
-  })
-
-  it('publishes a minor for a conventional feat commit with scope', function () {
-    expectNextVersion({ published: '2.3.10', commitMessages: ['feat(table): read rows'], expected: '2.4.0' })
-  })
-
-  it('publishes a major when a commit asks for it with #major', function () {
-    expectNextVersion({ published: '2.3.10', commitMessages: ['drop old api #major'], expected: '3.0.0' })
-  })
-
-  it('publishes a major for a breaking change', function () {
-    expectNextVersion({ published: '2.3.10', commitMessages: ['feat: new api\n\nBREAKING CHANGE: get renamed'], expected: '3.0.0' })
-  })
-
-  it('does not publish a major for words that only contain "major"', function () {
-    expectNextVersion({ published: '2.3.10', commitMessages: ['group all non-major updates'], expected: '2.3.11' })
-  })
-
-  it('does not publish a minor for words that only contain "feat"', function () {
-    expectNextVersion({ published: '2.3.10', commitMessages: ['defeat flaky test'], expected: '2.3.11' })
-  })
 })
