@@ -25,6 +25,37 @@ function sleep (ms) {
   return new Promise(resolve => setTimeout(resolve, ms))
 }
 
+async function findNotingRecreations ({ find, noteRecreation, deadline }) {
+  while (true) {
+    try {
+      return await find()
+    } catch (error) {
+      if (!isStaleElementError(error) || Date.now() >= deadline) throw error
+      noteRecreation()
+      await sleep(STABILITY_POLL_MS)
+    }
+  }
+}
+
+async function staysAttached (element) {
+  const end = Date.now() + STABILITY_PERIOD_MS
+  while (Date.now() < end) {
+    if (await isDetached(element)) return false
+    await sleep(STABILITY_POLL_MS)
+  }
+  return !await isDetached(element)
+}
+
+async function isDetached (element) {
+  try {
+    await element.isEnabled()
+    return false
+  } catch (error) {
+    if (isStaleElementError(error)) return true
+    throw error
+  }
+}
+
 module.exports = async function (testUserOptions) {
   let _testUserOptions = testUserOptions ?? {showBrowser: false}
   let _showBrowser = _testUserOptions.showBrowser
@@ -82,37 +113,6 @@ module.exports = async function (testUserOptions) {
       const element = await findNotingRecreations({ find, noteRecreation, deadline })
       if (!element || Date.now() >= deadline || await staysAttached(element)) return element
       noteRecreation()
-    }
-  }
-
-  async function findNotingRecreations ({ find, noteRecreation, deadline }) {
-    while (true) {
-      try {
-        return await find()
-      } catch (error) {
-        if (!isStaleElementError(error) || Date.now() >= deadline) throw error
-        noteRecreation()
-        await sleep(STABILITY_POLL_MS)
-      }
-    }
-  }
-
-  async function staysAttached (element) {
-    const end = Date.now() + STABILITY_PERIOD_MS
-    while (Date.now() < end) {
-      if (await isDetached(element)) return false
-      await sleep(STABILITY_POLL_MS)
-    }
-    return !await isDetached(element)
-  }
-
-  async function isDetached (element) {
-    try {
-      await element.isEnabled()
-      return false
-    } catch (error) {
-      if (isStaleElementError(error)) return true
-      throw error
     }
   }
 
