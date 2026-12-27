@@ -2,7 +2,8 @@ const { execFileSync } = require('node:child_process')
 const fs = require('node:fs')
 const nextVersion = require('./nextVersion')
 
-const packageName = require('../package.json').name
+// The CI runs this from the package root, like the npm and git commands below
+const packageName = JSON.parse(fs.readFileSync('package.json', 'utf8')).name
 const published = run('npm', ['view', packageName, 'version'])
 const commitMessages = commitMessagesSince(published)
 const version = nextVersion({ published, commitMessages })

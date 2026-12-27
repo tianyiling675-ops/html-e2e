@@ -1,25 +1,12 @@
-let previousNodeEnv = process.env.NODE_ENV
-process.env.NODE_ENV = 'test' //this is needed to get the install file from chromedriver/install
-process.env.DETECT_CHROMEDRIVER_VERSION = true
-const ChromedriverInstaller = require('chromedriver/install')
-process.env.NODE_ENV = previousNodeEnv
-
 const { asyncFindAll } = require('async-javascript')
-const { Builder, By, Key, until } = require('selenium-webdriver')
-const chrome = require('selenium-webdriver/chrome')
-const fs = require('node:fs')
-const os = require('node:os')
-const path = require('node:path')
+const { By } = require('selenium-webdriver')
+const startChrome = require('../browser/Chrome')
+const { isStaleElementError, isDetached } = require('../browser/elementPresence')
 const RecreatedElements = require('./RecreatedElements')
-let isChromedriverInstalled = false
 
 const STABILITY_PERIOD_MS = 200
 const STABILITY_POLL_MS = 25
 const STABILITY_TIMEOUT_MS = 10000
-
-function isStaleElementError (error) {
-  return error.name === 'StaleElementReferenceError'
-}
 
 function sleep (ms) {
   return new Promise(resolve => setTimeout(resolve, ms))
@@ -44,16 +31,6 @@ async function staysAttached (element) {
     await sleep(STABILITY_POLL_MS)
   }
   return !await isDetached(element)
-}
-
-async function isDetached (element) {
-  try {
-    await element.isEnabled()
-    return false
-  } catch (error) {
-    if (isStaleElementError(error)) return true
-    throw error
-  }
 }
 
 async function typeInto (input, value) {
@@ -122,13 +99,12 @@ async function getListItems (list) {
 }
 
 module.exports = async function (testUserOptions) {
-  let _testUserOptions = testUserOptions ?? {showBrowser: false}
-  let _showBrowser = _testUserOptions.showBrowser
-  let userDataDir
+  const { showBrowser } = testUserOptions ?? {}
   let closed = false
   const recreatedElements = RecreatedElements()
 
-  const driver = await getDriver()
+  const chrome = await startChrome({ showBrowser })
+  const driver = chrome.driver
 
   const instance = Object.freeze({
     open,
@@ -405,45 +381,9 @@ module.exports = async function (testUserOptions) {
   async function close () {
     if (closed) return
     closed = true
-    await driver.quit()
-    fs.rmSync(userDataDir, { recursive: true, force: true })
+    await chrome.quit()
     const report = recreatedElements.report()
     if (report) throw new Error(report)
-  }
-
-  async function ensureChromeDriverIsInstalled(){
-    if(!isChromedriverInstalled){
-      const installer = new ChromedriverInstaller()
-      await installer.install()
-      isChromedriverInstalled = true
-    }
-  }
-
-  async function getDriver (retries) {
-    await ensureChromeDriverIsInstalled()
-    var retries = (retries == undefined) ? 3 : retries
-    let newDriver
-    try {
-      userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'html-e2e-'))
-      let options = new chrome.Options()
-      options.addArguments('--user-data-dir=' + userDataDir)
-      if(!_showBrowser) options.addArguments('--headless')
-      newDriver = await new Builder()
-        .forBrowser('chrome')
-        .setChromeOptions(options)
-        .build()
-      return newDriver
-    } catch (e) {
-      // TODO implement abstract retry mechanism
-      if (retries == 0) throw e
-
-      return new Promise(function (resolve) {
-        setTimeout(async function () {
-          console.log('Error intializing webdriver. Retrying (Remaining retries: ', retries - 1, ')')
-          resolve(getDriver(retries - 1))
-        }, 200)
-      })
-    }
   }
 
   return instance
