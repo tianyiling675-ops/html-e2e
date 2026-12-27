@@ -1,10 +1,11 @@
 const express = require('express')
 const getPort = require('get-port')
 
-module.exports = async function () {
+module.exports = async function FakeServer () {
   let settedBody, htmlFile, apiData, apiResponseTime
 
   const app = express()
+  app.disable('x-powered-by')
   const port = await getPort()
 
   app.get('/', (req, res) => {

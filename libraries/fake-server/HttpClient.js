@@ -1,21 +1,19 @@
-const http = require('http')
+const http = require('node:http')
 
-module.exports = function () {
-  return Object.freeze({
-    get
-  })
+module.exports = function HttpClient () {
+  return Object.freeze({ get })
+}
 
-  async function get (url) {
-    return new Promise(function (resolve) {
-      http.get(url, function (response) {
-        let data = ''
-        response.on('data', function (chunk) {
-          data += chunk
-        })
-        response.on('end', function () {
-          resolve(data)
-        })
+function get (url) {
+  return new Promise(function (resolve) {
+    http.get(url, function (response) {
+      let data = ''
+      response.on('data', function (chunk) {
+        data += chunk
+      })
+      response.on('end', function () {
+        resolve(data)
       })
     })
-  }
+  })
 }

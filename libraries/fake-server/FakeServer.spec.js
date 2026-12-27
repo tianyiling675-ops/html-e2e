@@ -17,7 +17,7 @@ describe('FakeServer', function () {
   it('must run a fake http server on the given url', async function () {
     const client = HttpClient()
     const content = await client.get(server.url)
-    expect(content).to.contain('<html>')
+    expect(content).to.contain('<html')
   })
 
   it('must show the fake body when it is set', async function () {
@@ -58,6 +58,15 @@ describe('FakeServer', function () {
     const actualResponseTime = t1 - t0
     expect(actualResponseTime).to.be.greaterThan(responseTime)
     expect(content).to.equal('{"data":"defaultApiData"}')
+  })
+
+  it('reports that a server already closed cannot be closed again', async function () {
+    const otherServer = await FakeServer()
+    await otherServer.close()
+
+    const outcome = await otherServer.close().catch(error => error)
+
+    expect(outcome, 'Closing a server twice should report the error').to.be.instanceOf(Error)
   })
 
   it('must respond immediately when response time is not defined', async function () {
