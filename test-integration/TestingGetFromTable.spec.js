@@ -96,7 +96,7 @@ describe('getAll from table', function () {
     })
   })
 
-  describe('doAction — clicking a button inside a row', function () {
+  describe('doAction — clicking an action inside a row', function () {
     it('must click the button in the matching row and not in other rows', async function () {
       server.setBody(`
         <label for="result">resultado</label>
@@ -123,6 +123,45 @@ describe('getAll from table', function () {
       const resultado = await user.get('resultado')
 
       expect(resultado).to.equal('correcto')
+    })
+
+    it('must click the link in the matching row and not in other rows', async function () {
+      server.setBody(`
+        <label for="result">resultado</label>
+        <input type="text" id="result" value="">
+        <table>
+          <caption>tareas</caption>
+          <thead><tr><th>nombre</th><th>acciones</th></tr></thead>
+          <tbody>
+            <tr>
+              <td>Arreglar bug</td>
+              <td><a href="#" onclick="document.getElementById('result').value = 'incorrecto'">ver</a></td>
+            </tr>
+            <tr>
+              <td>Escribir tests</td>
+              <td><a href="#" onclick="document.getElementById('result').value = 'correcto'">ver</a></td>
+            </tr>
+          </tbody>
+        </table>
+      `)
+      await user.open(server.url)
+
+      const tareas = await user.getAll('tareas')
+      await tareas[1].doAction('ver')
+      const resultado = await user.get('resultado')
+
+      expect(resultado).to.equal('correcto')
+    })
+
+    it('must throw when the row has no action with that name', async function () {
+      server.setBody(tableWithCaption({caption: 'tareas', headers: ['nombre'], rows: [['Arreglar bug']]}))
+      await user.open(server.url)
+
+      const tareas = await user.getAll('tareas')
+
+      await expectToThrow('Action "eliminar" not found in row', async function () {
+        await tareas[0].doAction('eliminar')
+      })
     })
   })
 
