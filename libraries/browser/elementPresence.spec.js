@@ -1,7 +1,6 @@
 const { expect } = require('chai')
 const { By } = require('selenium-webdriver')
-const startChrome = require('./Chrome')
-const { isDetached } = require('./elementPresence')
+const { startChrome, isDetached } = require('.')
 
 describe('knowing whether an element is still on the page', function () {
   let chrome, button

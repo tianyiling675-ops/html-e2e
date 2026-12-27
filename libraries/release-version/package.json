@@ -1,0 +1,10 @@
+{
+  "name": "release-version",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Compute and apply the version to publish from the commits since the published one",
+  "main": "prepareVersion.js",
+  "scripts": {
+    "test": "node --test *.spec.js"
+  }
+}

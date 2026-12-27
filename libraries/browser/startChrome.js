@@ -10,26 +10,23 @@ const fs = require('node:fs')
 const os = require('node:os')
 const path = require('node:path')
 
-const START_ATTEMPTS = 4
 const RETRY_DELAY_MS = 200
 const PROFILE_PREFIX = 'html-e2e-'
 let isChromedriverInstalled = false
 
-module.exports = async function startChrome ({ showBrowser = false, binary } = {}) {
+module.exports = async function startChrome ({ showBrowser = false, binary, attempts = 4, profilesDir = os.tmpdir() } = {}) {
   await ensureChromedriverIsInstalled()
   let lastError
-  for (let attempt = 1; attempt <= START_ATTEMPTS; attempt++) {
+  for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
-      return await launch({ showBrowser, binary })
+      return await launch({ showBrowser, binary, profilesDir })
     } catch (error) {
       lastError = error
-      if (attempt < START_ATTEMPTS) await sleep(RETRY_DELAY_MS)
+      if (attempt < attempts) await sleep(RETRY_DELAY_MS)
     }
   }
-  throw lastError
+  throw new Error(`Chrome could not start after ${attempts} attempts: ${lastError.message}`, { cause: lastError })
 }
-
-module.exports.PROFILE_PREFIX = PROFILE_PREFIX
 
 async function ensureChromedriverIsInstalled () {
   if (isChromedriverInstalled) return
@@ -37,8 +34,8 @@ async function ensureChromedriverIsInstalled () {
   isChromedriverInstalled = true
 }
 
-async function launch ({ showBrowser, binary }) {
-  const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), PROFILE_PREFIX))
+async function launch ({ showBrowser, binary, profilesDir }) {
+  const profileDir = fs.mkdtempSync(path.join(profilesDir, PROFILE_PREFIX))
   const options = new chrome.Options()
   options.addArguments('--user-data-dir=' + profileDir)
   if (!showBrowser) options.addArguments('--headless')

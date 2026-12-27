@@ -7,30 +7,48 @@ const path = require('node:path')
 
 const script = path.join(__dirname, 'prepareVersion.js')
 
+const published = '2.3.10'
+
+const examples = [
+  { rule: 'publishes a patch for any change', commits: ['Update dependency mocha to v12'], expected: '2.3.11' },
+  { rule: 'publishes a minor when a commit asks for it with #minor', commits: ['fix typo', 'add getAll #minor'], expected: '2.4.0' },
+  { rule: 'publishes a minor for a conventional feat commit', commits: ['feat: add getAll method'], expected: '2.4.0' },
+  { rule: 'publishes a minor for a conventional feat commit with scope', commits: ['feat(table): read rows'], expected: '2.4.0' },
+  { rule: 'publishes a major when a commit asks for it with #major', commits: ['drop old api #major'], expected: '3.0.0' },
+  { rule: 'publishes a major for a breaking change', commits: ['feat: new api\n\nBREAKING CHANGE: get renamed'], expected: '3.0.0' },
+  { rule: 'does not publish a major for words that only contain "major"', commits: ['group all non-major updates'], expected: '2.3.11' },
+  { rule: 'does not publish a minor for words that only contain "feat"', commits: ['defeat flaky test'], expected: '2.3.11' },
+  { rule: 'does not publish a major when the description only mentions #major', commits: ['ci: publish\n\nVersion rules: #major or BREAKING CHANGE for major'], expected: '2.3.11' },
+  { rule: 'does not publish a minor when the description only mentions #minor', commits: ['ci: publish\n\nVersion rules: #minor or feat: for minor'], expected: '2.3.11' }
+]
+
 describe('preparing the version to publish in CI', function () {
   let repo
 
   beforeEach(function () { repo = PackageRepository() })
   afterEach(function () { repo.remove() })
 
-  it('applies the next version computed from the commits since the published one', function () {
-    repo.commit('first version')
-    repo.tag('1.2.3')
-    repo.commit('feat: add getAll')
+  for (const { rule, commits, expected } of examples) {
+    it(rule, function () {
+      repo.commit('published version')
+      repo.tag(published)
+      commits.forEach(message => repo.commit(message))
 
-    const result = repo.prepareVersion({ published: '1.2.3' })
+      const result = repo.prepareVersion({ published })
 
-    assert.strictEqual(result.packageVersion, '1.3.0', 'package.json should carry the version to publish')
-    assert.strictEqual(result.output, 'version=1.3.0\n', 'CI should receive the version to tag')
-  })
+      assert.strictEqual(result.packageVersion, expected,
+        `With commits ${JSON.stringify(commits)} since ${published}, package.json should carry ${expected}, but it carries ${result.packageVersion}`)
+      assert.strictEqual(result.output, `version=${expected}\n`, 'CI should receive the version to tag')
+    })
+  }
 
   it('looks only at the last commit when the published version has no tag', function () {
     repo.commit('feat: something already published')
     repo.commit('fix typo')
 
-    const result = repo.prepareVersion({ published: '1.2.3' })
+    const result = repo.prepareVersion({ published })
 
-    assert.strictEqual(result.packageVersion, '1.2.4', 'Without a tag, only the last commit should decide the version')
+    assert.strictEqual(result.packageVersion, '2.3.11', 'Without a tag, only the last commit should decide the version')
   })
 })
 

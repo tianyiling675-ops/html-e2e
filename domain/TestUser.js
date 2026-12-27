@@ -1,7 +1,6 @@
 const { asyncFindAll } = require('async-javascript')
 const { By } = require('selenium-webdriver')
-const startChrome = require('../browser/Chrome')
-const { isStaleElementError, isDetached } = require('../browser/elementPresence')
+const { startChrome, isStaleElementError, isDetached } = require('../libraries/browser')
 const RecreatedElements = require('./RecreatedElements')
 
 const STABILITY_PERIOD_MS = 200

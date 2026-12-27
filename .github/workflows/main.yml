@@ -45,7 +45,7 @@ jobs:
       - name: "Compute version to publish"
         if: github.ref == 'refs/heads/master'
         id: version
-        run: node ci/prepareVersion.js
+        run: node libraries/release-version/prepareVersion.js
 
       #Publish to npm in main branch
       - run: npm publish

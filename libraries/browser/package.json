@@ -1,0 +1,10 @@
+{
+  "name": "browser",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Start Chrome reliably and tell whether a page element is still there",
+  "main": "index.js",
+  "scripts": {
+    "test": "mocha . --recursive --timeout 60000"
+  }
+}

@@ -22,3 +22,9 @@ This is intentional: tests passing means the HTML is accessible, standards-compl
 ## Elements replaced while the page loads
 
 Like a person, html-e2e waits until the element it is going to use stops being replaced before clicking, reading or writing on it, so the scenario continues. But replacing elements in front of the user is avoidable and makes clicks and typed text get lost, so `close()` fails afterwards listing every element that was being replaced, its consequences and how to avoid it.
+
+## Repository layout
+
+- `domain/` — html-e2e itself: `TestUser`, tested through `test-integration/` from the point of view of someone writing e2e tests.
+- `libraries/browser/` — starting Chrome and knowing whether an element is still on the page. Used by `TestUser`; see its README.
+- `libraries/release-version/` — computing the version to publish. Used only by this repository's CI; see its README.
