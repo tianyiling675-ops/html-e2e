@@ -1,6 +1,5 @@
 const { expect } = require('chai')
 const { By } = require('selenium-webdriver')
-const expectToThrow = require('expect-to-throw')
 const startChrome = require('./Chrome')
 const { isDetached } = require('./elementPresence')
 
@@ -30,8 +29,8 @@ describe('knowing whether an element is still on the page', function () {
   it('does not hide other browser errors', async function () {
     await chrome.quit()
 
-    await expectToThrow(async function () {
-      await isDetached(button)
-    })
+    const outcome = await isDetached(button).catch(error => error)
+
+    expect(outcome, 'A browser error other than a replaced element should reach the caller').to.be.instanceOf(Error)
   })
 })
