@@ -8,7 +8,7 @@ on:
 
 permissions:
   contents: write
-  # npm trusted publishing authenticates the publish through GitHub's OIDC token instead of a stored npm token
+  # npm trusted publishing and SonarQube Cloud secretless analysis authenticate through GitHub's OIDC token instead of stored tokens
   id-token: write
 
 jobs:
@@ -31,7 +31,14 @@ jobs:
 
       #Run tests
       - run: npm ci
-      - run: npm test
+      - run: npm run test-coverage
+
+      - name: "Authenticate to SonarQube Cloud"
+        id: sonar-auth
+        uses: SonarSource/sonarqube-auth-action@v1
+
+      - name: "Analyze with SonarQube Cloud"
+        uses: SonarSource/sonarqube-scan-action@v9
 
       # master only accepts changes through pull requests, so the version is computed here instead of committed
       - name: "Compute version to publish"

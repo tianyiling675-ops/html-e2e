@@ -12,6 +12,7 @@
   "devDependencies": {
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/mocha-runner": "10.1.1",
+    "c8": "12.0.0",
     "chai": "6.3.0",
     "cucumber": "6.0.7",
     "expect-to-throw": "3.0.87",
@@ -23,6 +24,7 @@
     "test": "npm run test-ci && npm run test-mocha && npm run test-cucumber && npm run test-package",
     "test-package": "npm pack && cd test-package && npm install ../html-e2e-${npm_package_version}.tgz --no-save --package-lock false && mocha tests.spec.js --timeout 20000",
     "test-ci": "node --test ci/*.spec.js",
+    "test-coverage": "c8 --reporter=lcov --reporter=text-summary npm test",
     "test-mocha": "npm run test-doubles && npm run test-domain && npm run test-adapters && npm run test-integration",
     "test-domain": "mocha domain --recursive",
     "test-doubles": "mocha test-doubles --recursive",
