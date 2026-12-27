@@ -8,6 +8,8 @@ on:
 
 permissions:
   contents: write
+  # npm trusted publishing authenticates the publish through GitHub's OIDC token instead of a stored npm token
+  id-token: write
 
 jobs:
   build:
@@ -40,8 +42,6 @@ jobs:
       #Publish to npm in main branch
       - run: npm publish
         if: github.ref == 'refs/heads/master'
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: "Tag published version"
         if: github.ref == 'refs/heads/master'
