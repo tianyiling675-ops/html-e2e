@@ -61,26 +61,6 @@ async function typeInto (input, value) {
   await input.sendKeys(value)
 }
 
-async function retryOnStaleElement(fn, maxRetries = 5) {
-  let lastError
-  for (let i = 0; i < maxRetries; i++) {
-    try {
-      return await fn()
-    } catch (error) {
-      if (error.name === 'StaleElementReferenceError' || error.name === 'ElementNotInteractableError') {
-        lastError = error
-        if (i < maxRetries - 1) {
-          const delay = 200 * (i + 1)
-          await new Promise(resolve => setTimeout(resolve, delay))
-        }
-        continue
-      }
-      throw error
-    }
-  }
-  throw lastError
-}
-
 async function isVisibleToUser(element) {
   const displayed = await element.isDisplayed()
   if (!displayed) return false
@@ -168,17 +148,15 @@ module.exports = async function (testUserOptions) {
 
   async function doAction (description) {
     await waitFor(noRunningProgress.bind(this))
-    await retryOnStaleElement(async () => {
-      const option = await stableElement({
-        find: () => findActionFor(description),
-        name: description,
-        interaction: 'click'
-      })
-
-      if (!option) throw new Error(`"${description}" not found`)
-
-      await option.click()
+    const option = await stableElement({
+      find: () => findActionFor(description),
+      name: description,
+      interaction: 'click'
     })
+
+    if (!option) throw new Error(`"${description}" not found`)
+
+    await option.click()
   }
 
   function findActionFor (description) {
@@ -208,7 +186,7 @@ module.exports = async function (testUserOptions) {
 
   async function set (property, value) {
     await waitFor(noRunningProgress.bind(this))
-    await retryOnStaleElement(() => writeUntilItStays(property, value))
+    await writeUntilItStays(property, value)
   }
 
   // A person whose text vanishes because the field was replaced types it again
@@ -226,12 +204,8 @@ module.exports = async function (testUserOptions) {
 
   async function get (property) {
     await waitFor(noRunningProgress.bind(this))
-    return await retryOnStaleElement(async () => {
-      const relatedInput = await stablePropertyInput(property, 'read')
-      const relatedInputValue = await relatedInput.getAttribute('value')
-
-      return relatedInputValue
-    })
+    const relatedInput = await stablePropertyInput(property, 'read')
+    return relatedInput.getAttribute('value')
   }
 
   async function getInputLookingForLabels(property){
