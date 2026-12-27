@@ -17,6 +17,14 @@ const STABILITY_PERIOD_MS = 200
 const STABILITY_POLL_MS = 25
 const STABILITY_TIMEOUT_MS = 10000
 
+function isStaleElementError (error) {
+  return error.name === 'StaleElementReferenceError'
+}
+
+function sleep (ms) {
+  return new Promise(resolve => setTimeout(resolve, ms))
+}
+
 module.exports = async function (testUserOptions) {
   let _testUserOptions = testUserOptions ?? {showBrowser: false}
   let _showBrowser = _testUserOptions.showBrowser
@@ -89,10 +97,6 @@ module.exports = async function (testUserOptions) {
     }
   }
 
-  function isStaleElementError (error) {
-    return error.name === 'StaleElementReferenceError'
-  }
-
   async function staysAttached (element) {
     const end = Date.now() + STABILITY_PERIOD_MS
     while (Date.now() < end) {
@@ -110,10 +114,6 @@ module.exports = async function (testUserOptions) {
       if (isStaleElementError(error)) return true
       throw error
     }
-  }
-
-  function sleep (ms) {
-    return new Promise(resolve => setTimeout(resolve, ms))
   }
 
   async function noRunningProgress(){
