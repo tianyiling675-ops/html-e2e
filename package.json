@@ -14,24 +14,23 @@
     "@stryker-mutator/mocha-runner": "10.1.1",
     "c8": "12.0.0",
     "chai": "6.3.0",
-    "cucumber": "6.0.7",
     "expect-to-throw": "3.0.87",
     "express": "5.3.0",
     "get-port": "5.1.1",
     "mocha": "12.0.3"
   },
   "scripts": {
-    "test": "npm run test-ci && npm run test-mocha && npm run test-cucumber && npm run test-package",
+    "test": "npm run test-ci && npm run test-mocha && npm run test-package",
     "test-package": "npm pack && cd test-package && npm install ../html-e2e-${npm_package_version}.tgz --no-save --package-lock false && mocha tests.spec.js --timeout 20000",
     "test-ci": "node --test libraries/release-version/*.spec.js",
     "test-coverage": "c8 --reporter=lcov --reporter=text-summary npm test",
-    "test-mocha": "npm run test-browser && npm run test-domain && npm run test-integration",
+    "test-mocha": "npm run test-browser && npm run test-fake-server && npm run test-domain && npm run test-integration",
     "test-browser": "mocha libraries/browser --recursive --timeout 60000",
     "test-domain": "mocha domain --recursive",
     "test-integration": "mocha test-integration --recursive --timeout 60000",
     "test-mutation": "npx stryker run",
-    "test-cucumber": "cucumber-js",
-    "standard": "standard"
+    "standard": "standard",
+    "test-fake-server": "mocha libraries/fake-server --recursive --timeout 20000"
   },
   "repository": {
     "type": "git",
@@ -41,11 +40,10 @@
     "test",
     "BDD",
     "gherkins",
-    "cucumber",
     "html",
     "e2e"
   ],
-  "author": "Víctor Calatayud Asensio",
+  "author": "V\u00edctor Calatayud Asensio",
   "license": "GPL-3.0-or-later",
   "bugs": {
     "url": "https://github.com/unsegnor/html-e2e/issues"

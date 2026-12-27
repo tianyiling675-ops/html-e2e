@@ -1,6 +1,6 @@
 const { performance } = require('perf_hooks')
 const { expect } = require('chai')
-const FakeServer = require('./FakeServer')
+const FakeServer = require('.')
 const HttpClient = require('./HttpClient')
 
 describe('FakeServer', function () {

@@ -1,8 +1,8 @@
-const {TestUser} = require('html-e2e')
+const { TestUser } = require('html-e2e')
 
-describe("anyTests", function(){
-    it('anyTest', async function(){
-        let testUser = await TestUser()
-        testUser.close()
-    })
+describe('html-e2e installed from its npm package', function () {
+  it('lets a user open and close a test user', async function () {
+    const user = await TestUser()
+    await user.close()
+  })
 })

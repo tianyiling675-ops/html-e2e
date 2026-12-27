@@ -1,5 +1,5 @@
 const { TestUser } = require('../index')
-const FakeServer = require('./FakeServer')
+const FakeServer = require('../libraries/fake-server')
 const expectToThrow = require('expect-to-throw')
 
 describe('visibility — elements hidden from the user must not be found', function () {

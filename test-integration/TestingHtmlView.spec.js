@@ -1,6 +1,6 @@
 const { TestUser } = require('../index')
 const { expect } = require('chai')
-const FakeServer = require('./FakeServer')
+const FakeServer = require('../libraries/fake-server')
 const expectToThrow = require('expect-to-throw')
 const crypto = require('crypto');
 

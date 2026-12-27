@@ -28,3 +28,4 @@ Like a person, html-e2e waits until the element it is going to use stops being r
 - `domain/` — html-e2e itself: `TestUser`, tested through `test-integration/` from the point of view of someone writing e2e tests.
 - `libraries/browser/` — starting Chrome and knowing whether an element is still on the page. Used by `TestUser`; see its README.
 - `libraries/release-version/` — computing the version to publish. Used only by this repository's CI; see its README.
+- `libraries/fake-server/` — a local web server whose page the integration tests set. See its README.

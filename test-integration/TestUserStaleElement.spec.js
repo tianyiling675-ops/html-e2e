@@ -1,6 +1,6 @@
 const { TestUser } = require('../index')
 const { expect } = require('chai')
-const FakeServer = require('./FakeServer')
+const FakeServer = require('../libraries/fake-server')
 
 describe('elements recreated while the page loads', function () {
   let server, user
