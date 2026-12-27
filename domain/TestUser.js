@@ -56,6 +56,11 @@ async function isDetached (element) {
   }
 }
 
+async function typeInto (input, value) {
+  await input.clear()
+  await input.sendKeys(value)
+}
+
 async function retryOnStaleElement(fn, maxRetries = 5) {
   let lastError
   for (let i = 0; i < maxRetries; i++) {
@@ -203,11 +208,20 @@ module.exports = async function (testUserOptions) {
 
   async function set (property, value) {
     await waitFor(noRunningProgress.bind(this))
-    await retryOnStaleElement(async () => {
-      const relatedInput = await stablePropertyInput(property, 'write')
-      await relatedInput.clear()
-      await relatedInput.sendKeys(value)
-    })
+    await retryOnStaleElement(() => writeUntilItStays(property, value))
+  }
+
+  // A person whose text vanishes because the field was replaced types it again
+  // in the new field; the replacement itself is still a defect to report.
+  async function writeUntilItStays (property, value) {
+    const deadline = Date.now() + STABILITY_TIMEOUT_MS
+    let input = await stablePropertyInput(property, 'write')
+    await typeInto(input, value)
+    while (await isDetached(input) && Date.now() < deadline) {
+      recreatedElements.note({ name: property, interaction: 'write' })
+      input = await stablePropertyInput(property, 'write')
+      await typeInto(input, value)
+    }
   }
 
   async function get (property) {

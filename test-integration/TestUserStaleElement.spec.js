@@ -53,6 +53,18 @@ describe('elements recreated while the page loads', function () {
     })
   }
 
+  it('continues the scenario and reports a field recreated when the user starts writing on it', async function () {
+    await server.setBody(pageThatRecreatesOnFocus(
+      fieldWithLabel({type: 'text', label: 'test property', value: 'old'})
+    ))
+    await user.open(server.url)
+
+    await user.set('test property', 'new')
+
+    expect(await user.get('test property')).to.equal('new', 'What the user writes should stay in the field')
+    await expectRecreationReportedOnClose('test property')
+  })
+
   it('explains the consequences of recreating elements and how to avoid it', async function () {
     await server.setBody(pageThatRecreatesWhileLoading(
       fieldWithLabel({type: 'text', label: 'test property', value: 'old'})
@@ -79,7 +91,7 @@ describe('elements recreated while the page loads', function () {
 
   async function expectRecreationReportedOnClose (elementName) {
     const report = await closeAndGetReport()
-    expect(report, `Closing should report that the application recreated "${elementName}" while the page was loading, but nothing was reported`).to.be.a('string')
+    expect(report, `Closing should report that the application recreated "${elementName}", but nothing was reported`).to.be.a('string')
     expect(report).to.include(`"${elementName}"`)
   }
 
@@ -101,6 +113,20 @@ describe('elements recreated while the page loads', function () {
           if (Date.now() - startTime > loadingDuration) return clearInterval(recreate)
           document.getElementById('recreated-container').innerHTML = ${JSON.stringify(content)}
         }, 50)
+      </script>
+    `
+  }
+
+  function pageThatRecreatesOnFocus (content) {
+    return `
+      <div id="recreated-container">${content}</div>
+      <script>
+        let recreated = false
+        document.addEventListener('focusin', function () {
+          if (recreated) return
+          recreated = true
+          document.getElementById('recreated-container').innerHTML = ${JSON.stringify(content)}
+        })
       </script>
     `
   }
