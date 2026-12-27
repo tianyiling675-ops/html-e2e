@@ -10,12 +10,19 @@ const chrome = require('selenium-webdriver/chrome')
 const fs = require('fs')
 const os = require('os')
 const path = require('path')
+const RecreatedElements = require('./RecreatedElements')
 let isChromedriverInstalled = false
+
+const STABILITY_PERIOD_MS = 200
+const STABILITY_POLL_MS = 25
+const STABILITY_TIMEOUT_MS = 10000
 
 module.exports = async function (testUserOptions) {
   let _testUserOptions = testUserOptions ?? {showBrowser: false}
   let _showBrowser = _testUserOptions.showBrowser
   let userDataDir
+  let closed = false
+  const recreatedElements = RecreatedElements()
 
   const driver = await getDriver()
 
@@ -38,16 +45,75 @@ module.exports = async function (testUserOptions) {
   async function doAction (description) {
     await waitFor(noRunningProgress.bind(this))
     await retryOnStaleElement(async () => {
-      const option = await Promise.race([
-        waitFor(getActionButtonFor.bind(this, description)),
-        waitFor(getActionInputFor.bind(this, description)),
-        waitFor(getActionLinkFor.bind(this, description))
-      ])
+      const option = await stableElement({
+        find: () => findActionFor(description),
+        name: description,
+        interaction: 'click'
+      })
 
       if (!option) throw new Error(`"${description}" not found`)
 
       await option.click()
     })
+  }
+
+  function findActionFor (description) {
+    return Promise.race([
+      waitFor(getActionButtonFor.bind(this, description)),
+      waitFor(getActionInputFor.bind(this, description)),
+      waitFor(getActionLinkFor.bind(this, description))
+    ])
+  }
+
+  // A person waits until the page stops changing before acting on it; acting
+  // earlier would hide from the test what a real user would experience.
+  async function stableElement ({ find, name, interaction }) {
+    const noteRecreation = () => recreatedElements.note({ name, interaction })
+    const deadline = Date.now() + STABILITY_TIMEOUT_MS
+    while (true) {
+      const element = await findNotingRecreations({ find, noteRecreation, deadline })
+      if (!element || Date.now() >= deadline || await staysAttached(element)) return element
+      noteRecreation()
+    }
+  }
+
+  async function findNotingRecreations ({ find, noteRecreation, deadline }) {
+    while (true) {
+      try {
+        return await find()
+      } catch (error) {
+        if (!isStaleElementError(error) || Date.now() >= deadline) throw error
+        noteRecreation()
+        await sleep(STABILITY_POLL_MS)
+      }
+    }
+  }
+
+  function isStaleElementError (error) {
+    return error.name === 'StaleElementReferenceError'
+  }
+
+  async function staysAttached (element) {
+    const end = Date.now() + STABILITY_PERIOD_MS
+    while (Date.now() < end) {
+      if (await isDetached(element)) return false
+      await sleep(STABILITY_POLL_MS)
+    }
+    return !await isDetached(element)
+  }
+
+  async function isDetached (element) {
+    try {
+      await element.isEnabled()
+      return false
+    } catch (error) {
+      if (isStaleElementError(error)) return true
+      throw error
+    }
+  }
+
+  function sleep (ms) {
+    return new Promise(resolve => setTimeout(resolve, ms))
   }
 
   async function noRunningProgress(){
@@ -58,7 +124,7 @@ module.exports = async function (testUserOptions) {
   async function set (property, value) {
     await waitFor(noRunningProgress.bind(this))
     await retryOnStaleElement(async () => {
-      const relatedInput = await getPropertyInput(property)
+      const relatedInput = await stablePropertyInput(property, 'write')
       await relatedInput.clear()
       await relatedInput.sendKeys(value)
     })
@@ -67,7 +133,7 @@ module.exports = async function (testUserOptions) {
   async function get (property) {
     await waitFor(noRunningProgress.bind(this))
     return await retryOnStaleElement(async () => {
-      const relatedInput = await getPropertyInput(property)
+      const relatedInput = await stablePropertyInput(property, 'read')
       const relatedInputValue = await relatedInput.getAttribute('value')
 
       return relatedInputValue
@@ -124,6 +190,10 @@ module.exports = async function (testUserOptions) {
     }
 
     return relatedInput
+  }
+
+  function stablePropertyInput (property, interaction) {
+    return stableElement({ find: () => getPropertyInput(property), name: property, interaction })
   }
 
   async function getPropertyInput (property) {
@@ -345,8 +415,12 @@ module.exports = async function (testUserOptions) {
   }
 
   async function close () {
+    if (closed) return
+    closed = true
     await driver.quit()
     fs.rmSync(userDataDir, { recursive: true, force: true })
+    const report = recreatedElements.report()
+    if (report) throw new Error(report)
   }
 
   async function ensureChromeDriverIsInstalled(){

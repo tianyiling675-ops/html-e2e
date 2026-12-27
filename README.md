@@ -18,3 +18,7 @@ This is intentional: tests passing means the HTML is accessible, standards-compl
 ## Run all tests
 
     npm test
+
+## Elements replaced while the page loads
+
+Like a person, html-e2e waits until the element it is going to use stops being replaced before clicking, reading or writing on it, so the scenario continues. But replacing elements in front of the user is avoidable and makes clicks and typed text get lost, so `close()` fails afterwards listing every element that was being replaced, its consequences and how to avoid it.
