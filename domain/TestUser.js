@@ -7,9 +7,9 @@ process.env.NODE_ENV = previousNodeEnv
 const { asyncFindAll } = require('async-javascript')
 const { Builder, By, Key, until } = require('selenium-webdriver')
 const chrome = require('selenium-webdriver/chrome')
-const fs = require('fs')
-const os = require('os')
-const path = require('path')
+const fs = require('node:fs')
+const os = require('node:os')
+const path = require('node:path')
 const RecreatedElements = require('./RecreatedElements')
 let isChromedriverInstalled = false
 
@@ -54,6 +54,86 @@ async function isDetached (element) {
     if (isStaleElementError(error)) return true
     throw error
   }
+}
+
+async function retryOnStaleElement(fn, maxRetries = 5) {
+  let lastError
+  for (let i = 0; i < maxRetries; i++) {
+    try {
+      return await fn()
+    } catch (error) {
+      if (error.name === 'StaleElementReferenceError' || error.name === 'ElementNotInteractableError') {
+        lastError = error
+        if (i < maxRetries - 1) {
+          const delay = 200 * (i + 1)
+          await new Promise(resolve => setTimeout(resolve, delay))
+        }
+        continue
+      }
+      throw error
+    }
+  }
+  throw lastError
+}
+
+async function isVisibleToUser(element) {
+  const displayed = await element.isDisplayed()
+  if (!displayed) return false
+  const rect = await element.getRect()
+  return rect.width > 1 || rect.height > 1
+}
+
+function makeRowObject (rowElement, headers) {
+  return {
+    get: async function (property) {
+      const columnIndex = headers.indexOf(property.trim().toLowerCase())
+      const cells = await rowElement.findElements(By.css('td'))
+      const cell = cells[columnIndex]
+      const inputs = await cell.findElements(By.css('input'))
+      if (inputs.length > 0) return inputs[0].getAttribute('value')
+      return cell.getText()
+    },
+    set: async function (property, value) {
+      const columnIndex = headers.indexOf(property.trim().toLowerCase())
+      const cells = await rowElement.findElements(By.css('td'))
+      const inputs = await cells[columnIndex].findElements(By.css('input'))
+      await inputs[0].clear()
+      await inputs[0].sendKeys(value)
+    },
+    doAction: async function (text) {
+      const buttons = await rowElement.findElements(By.css('button'))
+      for (const button of buttons) {
+        if ((await button.getText()).trim().toLowerCase() === text.trim().toLowerCase()) {
+          return button.click()
+        }
+      }
+      const links = await rowElement.findElements(By.css('a'))
+      for (const link of links) {
+        if ((await link.getText()).trim().toLowerCase() === text.trim().toLowerCase()) {
+          return link.click()
+        }
+      }
+      throw new Error(`Action "${text}" not found in row`)
+    }
+  }
+}
+
+async function getTableHeaders (table) {
+  const headers = await table.findElements(By.css('thead th'))
+  const texts = []
+  for (const header of headers) {
+    texts.push((await header.getText()).trim().toLowerCase())
+  }
+  return texts
+}
+
+async function getListItems (list) {
+  const items = await list.findElements(By.css('li'))
+  const texts = []
+  for (const item of items) {
+    texts.push(await item.getText())
+  }
+  return texts
 }
 
 module.exports = async function (testUserOptions) {
@@ -213,26 +293,6 @@ module.exports = async function (testUserOptions) {
     }
   }
 
-  async function retryOnStaleElement(fn, maxRetries = 5) {
-    let lastError
-    for (let i = 0; i < maxRetries; i++) {
-      try {
-        return await fn()
-      } catch (error) {
-        if (error.name === 'StaleElementReferenceError' || error.name === 'ElementNotInteractableError') {
-          lastError = error
-          if (i < maxRetries - 1) {
-            const delay = 200 * (i + 1)
-            await new Promise(resolve => setTimeout(resolve, delay))
-          }
-          continue
-        }
-        throw error
-      }
-    }
-    throw lastError
-  }
-
   async function attributeHasValue({element, attribute, value}){
     const attributeValue = await element.getAttribute(attribute)
     if (!attributeValue) return false
@@ -242,13 +302,6 @@ module.exports = async function (testUserOptions) {
   async function isDisabled(element){
     const attributeValue = await element.getAttribute('disabled')
     if (attributeValue) return true
-  }
-
-  async function isVisibleToUser(element) {
-    const displayed = await element.isDisplayed()
-    if (!displayed) return false
-    const rect = await element.getRect()
-    return rect.width > 1 || rect.height > 1
   }
 
   async function getActionButtonFor (description) {
@@ -320,50 +373,6 @@ module.exports = async function (testUserOptions) {
     throw new Error(`"${label}" not found`)
   }
 
-  function makeRowObject (rowElement, headers) {
-    return {
-      get: async function (property) {
-        const columnIndex = headers.indexOf(property.trim().toLowerCase())
-        const cells = await rowElement.findElements(By.css('td'))
-        const cell = cells[columnIndex]
-        const inputs = await cell.findElements(By.css('input'))
-        if (inputs.length > 0) return inputs[0].getAttribute('value')
-        return cell.getText()
-      },
-      set: async function (property, value) {
-        const columnIndex = headers.indexOf(property.trim().toLowerCase())
-        const cells = await rowElement.findElements(By.css('td'))
-        const inputs = await cells[columnIndex].findElements(By.css('input'))
-        await inputs[0].clear()
-        await inputs[0].sendKeys(value)
-      },
-      doAction: async function (text) {
-        const buttons = await rowElement.findElements(By.css('button'))
-        for (const button of buttons) {
-          if ((await button.getText()).trim().toLowerCase() === text.trim().toLowerCase()) {
-            return button.click()
-          }
-        }
-        const links = await rowElement.findElements(By.css('a'))
-        for (const link of links) {
-          if ((await link.getText()).trim().toLowerCase() === text.trim().toLowerCase()) {
-            return link.click()
-          }
-        }
-        throw new Error(`Action "${text}" not found in row`)
-      }
-    }
-  }
-
-  async function getTableHeaders (table) {
-    const headers = await table.findElements(By.css('thead th'))
-    const texts = []
-    for (const header of headers) {
-      texts.push((await header.getText()).trim().toLowerCase())
-    }
-    return texts
-  }
-
   async function findTableByCaption (label) {
     const tables = await driver.findElements(By.css('table'))
     for (const table of tables) {
@@ -376,15 +385,6 @@ module.exports = async function (testUserOptions) {
       }
     }
     return null
-  }
-
-  async function getListItems (list) {
-    const items = await list.findElements(By.css('li'))
-    const texts = []
-    for (const item of items) {
-      texts.push(await item.getText())
-    }
-    return texts
   }
 
   async function findListByLabel (lists, label) {

@@ -50,33 +50,26 @@ describe('getAll from table', function () {
   })
 
   describe('get — reading cell text', function () {
-    it('must return the text of the cell in the named column for each row', async function () {
-      server.setBody(tableWithCaption({
-        caption: 'personas',
-        headers: ['nombre', 'edad'],
-        rows: [['María', '35'], ['Juan', '28']]
-      }))
-      await user.open(server.url)
+    const examples = [
+      { column: 'nombre', expected: ['María', 'Juan'] },
+      { column: 'edad', expected: ['35', '28'] }
+    ]
 
-      const personas = await user.getAll('personas')
+    for (const { column, expected } of examples) {
+      it(`must return the text of the "${column}" cell for each row`, async function () {
+        server.setBody(tableWithCaption({
+          caption: 'personas',
+          headers: ['nombre', 'edad'],
+          rows: [['María', '35'], ['Juan', '28']]
+        }))
+        await user.open(server.url)
 
-      expect(await personas[0].get('nombre')).to.equal('María')
-      expect(await personas[1].get('nombre')).to.equal('Juan')
-    })
+        const personas = await user.getAll('personas')
 
-    it('must return the correct value for each column in each row', async function () {
-      server.setBody(tableWithCaption({
-        caption: 'personas',
-        headers: ['nombre', 'edad'],
-        rows: [['María', '35'], ['Juan', '28']]
-      }))
-      await user.open(server.url)
-
-      const personas = await user.getAll('personas')
-
-      expect(await personas[0].get('edad')).to.equal('35')
-      expect(await personas[1].get('edad')).to.equal('28')
-    })
+        expect(await personas[0].get(column)).to.equal(expected[0])
+        expect(await personas[1].get(column)).to.equal(expected[1])
+      })
+    }
   })
 
   describe('set — editing an input inside a cell', function () {
@@ -134,44 +127,22 @@ describe('getAll from table', function () {
   })
 
   describe('case insensitive matching', function () {
-    it('must match the caption ignoring case', async function () {
-      server.setBody(tableWithCaption({
-        caption: 'PERSONAS',
-        headers: ['nombre', 'edad'],
-        rows: [['María', '35']]
-      }))
-      await user.open(server.url)
+    const examples = [
+      { rule: 'must match the caption ignoring case', caption: 'PERSONAS', headers: ['nombre', 'edad'] },
+      { rule: 'must match the caption ignoring surrounding spaces', caption: '  personas  ', headers: ['nombre', 'edad'] },
+      { rule: 'must match column headers ignoring case', caption: 'personas', headers: ['NOMBRE', 'EDAD'] }
+    ]
 
-      const personas = await user.getAll('personas')
+    for (const { rule, caption, headers } of examples) {
+      it(rule, async function () {
+        server.setBody(tableWithCaption({ caption, headers, rows: [['María', '35']] }))
+        await user.open(server.url)
 
-      expect(await personas[0].get('nombre')).to.equal('María')
-    })
+        const personas = await user.getAll('personas')
 
-    it('must match the caption ignoring surrounding spaces', async function () {
-      server.setBody(tableWithCaption({
-        caption: '  personas  ',
-        headers: ['nombre', 'edad'],
-        rows: [['María', '35']]
-      }))
-      await user.open(server.url)
-
-      const personas = await user.getAll('personas')
-
-      expect(await personas[0].get('nombre')).to.equal('María')
-    })
-
-    it('must match column headers ignoring case', async function () {
-      server.setBody(tableWithCaption({
-        caption: 'personas',
-        headers: ['NOMBRE', 'EDAD'],
-        rows: [['María', '35']]
-      }))
-      await user.open(server.url)
-
-      const personas = await user.getAll('personas')
-
-      expect(await personas[0].get('nombre')).to.equal('María')
-    })
+        expect(await personas[0].get('nombre')).to.equal('María')
+      })
+    }
   })
 
   describe('error cases', function () {
