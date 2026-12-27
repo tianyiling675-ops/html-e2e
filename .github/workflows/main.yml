@@ -30,7 +30,8 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
 
       #Run tests
-      - run: npm ci
+      # The job can publish to npm, so dependencies must not run their install scripts here; chromedriver is installed when the tests start
+      - run: npm ci --ignore-scripts
       - run: npm run test-coverage
 
       - name: "Authenticate to SonarQube Cloud"
