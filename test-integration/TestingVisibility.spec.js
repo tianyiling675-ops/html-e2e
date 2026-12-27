@@ -154,6 +154,24 @@ describe('visibility — elements hidden from the user must not be found', funct
         await user.doAction('guardar')
       })
     })
+
+    it('must not click a link with display:none', async function () {
+      server.setBody('<a href="#" style="display: none">guardar</a>')
+      await user.open(server.url)
+
+      await expectToThrow('"guardar" not found', async function () {
+        await user.doAction('guardar')
+      })
+    })
+
+    it('must not click an input button with display:none', async function () {
+      server.setBody('<input type="button" value="guardar" style="display: none">')
+      await user.open(server.url)
+
+      await expectToThrow('"guardar" not found', async function () {
+        await user.doAction('guardar')
+      })
+    })
   })
 
   describe('mustBeAbleTo — hidden buttons', function () {
