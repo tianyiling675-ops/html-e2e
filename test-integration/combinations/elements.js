@@ -1,7 +1,6 @@
-const NAME_HOLDER_ID = 'name-holder'
-const CONTROL_ID = 'control'
 const FIELD_VALUE = '18'
 const MARK_CLICKED = "document.getElementById('result').value = document.querySelector('progress') ? 'clicked while loading' : 'clicked'"
+const MARK_OTHER_CLICKED = "document.getElementById('result').value = 'clicked another element'"
 
 const actions = [
   action({
@@ -40,9 +39,10 @@ function action ({ description, nameIsIn, html }) {
     description,
     kind: 'action',
     namedBy: 'its text',
-    render: ({ name, nameAttributes = '', controlAttributes = '' }) =>
-      resultField() + html({ name, attributes: `id="${CONTROL_ID}" onclick="${MARK_CLICKED}" ${nameAttributes} ${controlAttributes}` }),
-    rename: newName => setProperty(CONTROL_ID, nameIsIn, newName),
+    render: ({ name, nameAttributes = '', controlAttributes = '', asAnotherElement = false }) =>
+      (asAnotherElement ? '' : resultField()) +
+      html({ name, attributes: `id="${ids(asAnotherElement).control}" onclick="${asAnotherElement ? MARK_OTHER_CLICKED : MARK_CLICKED}" ${nameAttributes} ${controlAttributes}` }),
+    rename: newName => setProperty(ids().control, nameIsIn, newName),
     fill: () => ''
   }
 }
@@ -52,11 +52,13 @@ function fieldNamedByLabel ({ type }) {
     description: `${type} field named by a label`,
     kind: 'field',
     namedBy: 'label',
-    render: ({ name, value = FIELD_VALUE, nameAttributes = '', controlAttributes = '' }) =>
-      `<label id="${NAME_HOLDER_ID}" for="${CONTROL_ID}" ${nameAttributes}>${name}</label>` +
-      field({ type, value, attributes: `id="${CONTROL_ID}" ${controlAttributes}` }),
-    rename: newName => setProperty(NAME_HOLDER_ID, 'innerText', newName),
-    fill: value => setProperty(CONTROL_ID, 'value', value)
+    render: ({ name, value = FIELD_VALUE, nameAttributes = '', controlAttributes = '', asAnotherElement = false }) => {
+      const { nameHolder, control } = ids(asAnotherElement)
+      return `<label id="${nameHolder}" for="${control}" ${nameAttributes}>${name}</label>` +
+        field({ type, value, attributes: `id="${control}" ${controlAttributes}` })
+    },
+    rename: newName => setProperty(ids().nameHolder, 'innerText', newName),
+    fill: value => setProperty(ids().control, 'value', value)
   }
 }
 
@@ -65,16 +67,21 @@ function fieldNamedByPlaceholder ({ type }) {
     description: `${type} field named by a placeholder`,
     kind: 'field',
     namedBy: 'placeholder',
-    render: ({ name, value = FIELD_VALUE, nameAttributes = '', controlAttributes = '' }) =>
-      field({ type, value, attributes: `id="${CONTROL_ID}" placeholder="${name}" ${nameAttributes} ${controlAttributes}` }),
-    rename: newName => setProperty(CONTROL_ID, 'placeholder', newName),
-    fill: value => setProperty(CONTROL_ID, 'value', value)
+    render: ({ name, value = FIELD_VALUE, nameAttributes = '', controlAttributes = '', asAnotherElement = false }) =>
+      field({ type, value, attributes: `id="${ids(asAnotherElement).control}" placeholder="${name}" ${nameAttributes} ${controlAttributes}` }),
+    rename: newName => setProperty(ids().control, 'placeholder', newName),
+    fill: value => setProperty(ids().control, 'value', value)
   }
 }
 
 function field ({ type, value, attributes }) {
   if (type === 'textarea') return `<textarea ${attributes}>${value}</textarea>`
   return `<input type="${type}" ${attributes} value="${value}">`
+}
+
+function ids (ofAnotherElement = false) {
+  const prefix = ofAnotherElement ? 'another-' : ''
+  return { nameHolder: `${prefix}name-holder`, control: `${prefix}control` }
 }
 
 function resultField () {

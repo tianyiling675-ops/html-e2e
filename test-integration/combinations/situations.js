@@ -90,6 +90,13 @@ const situations = [
     expected: DOES_NOT_FIND_IT
   },
   {
+    description: 'another element before it has a longer name that contains its name',
+    page: element =>
+      element.render({ name: `${NAME} of your partner`, value: 'not this one', asAnotherElement: true }) +
+      element.render({ name: NAME }),
+    expected: FINDS_AND_USES_IT
+  },
+  {
     description: 'the page does not have it',
     page: () => '<p>Nothing to do here</p>',
     expected: DOES_NOT_FIND_IT
