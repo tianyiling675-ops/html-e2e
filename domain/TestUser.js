@@ -131,7 +131,31 @@ module.exports = async function (testUserOptions) {
 
     if (!option) throw new Error(`"${description}" not found`)
 
-    await option.click()
+    await clickUntilItTakes(option, description)
+  }
+
+  // A click only happens if the button pressed is the one released. When the
+  // page replaces it on press, a person sees nothing happen and clicks again.
+  async function clickUntilItTakes (option, description) {
+    const deadline = Date.now() + STABILITY_TIMEOUT_MS
+    let element = option
+    await press(element)
+    while (await isDetached(element) && Date.now() < deadline) {
+      await release()
+      recreatedElements.note({ name: description, interaction: 'click' })
+      element = await stableElement({ find: () => findActionFor(description), name: description, interaction: 'click' })
+      if (!element) throw new Error(`"${description}" not found`)
+      await press(element)
+    }
+    await release()
+  }
+
+  function press (element) {
+    return driver.actions().move({ origin: element }).press().perform()
+  }
+
+  function release () {
+    return driver.actions().release().perform()
   }
 
   function findActionFor (description) {
