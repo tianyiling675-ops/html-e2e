@@ -240,10 +240,13 @@ module.exports = async function (testUserOptions) {
   }
 
   async function getPropertyInput (property) {
-    let relatedInput = await getInputLookingForLabels(property)
-    if (!relatedInput) relatedInput = await getInputLookingForPlaceholders(property)
+    const relatedInput = await waitFor(() => findPropertyInput(property))
     if (!relatedInput) throw new Error(`Property "${property}" not found`)
     return relatedInput
+  }
+
+  async function findPropertyInput (property) {
+    return await getInputLookingForLabels(property) ?? await getInputLookingForPlaceholders(property)
   }
 
   async function waitFor (fn) {
