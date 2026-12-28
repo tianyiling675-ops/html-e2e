@@ -119,23 +119,23 @@ module.exports = function NamedElements (driver) {
       .filter(candidate => candidate.allText.some(text => normalize(text).includes(normalize(name))))
   }
 
-  // A name counts when people looking at the page and people using a screen
-  // reader both get it; a title counts too, as both can reach it.
-  async function perceptionOf (candidate, name) {
-    const matches = text => normalize(text) === normalize(name)
-    const heard = await candidate.element.getAccessibleName()
-    const seen = candidate.perceivable && candidate.visibleNames.some(matches)
-
-    if (candidate.perceivable && candidate.tooltips.some(matches)) return { usable: true }
-    if (seen && matches(heard)) return { usable: true }
-    if (seen && heard === '') return { hiddenFrom: SCREEN_READER_USERS }
-    if (seen) return { usable: true, leftOut: SCREEN_READER_USERS, heard }
-    if (matches(heard) && candidate.onlyHeardNames.some(matches)) return { usable: true, leftOut: PEOPLE_WITHOUT_SCREEN_READER }
-    if (matches(heard)) return { hiddenFrom: PEOPLE_WITHOUT_SCREEN_READER }
-    if (candidate.hiddenTexts.some(matches)) return { hiddenFrom: hiddenTextIsHeard(heard, name) ? PEOPLE_WITHOUT_SCREEN_READER : EVERYONE }
-    if (candidate.allText.some(matches)) return { hiddenFrom: EVERYONE }
-    return {}
-  }
-
   return Object.freeze({ usable, hiddenFrom, labelWithoutField })
+}
+
+// A name counts when people looking at the page and people using a screen
+// reader both get it; a title counts too, as both can reach it.
+async function perceptionOf (candidate, name) {
+  const matches = text => normalize(text) === normalize(name)
+  const heard = await candidate.element.getAccessibleName()
+  const seen = candidate.perceivable && candidate.visibleNames.some(matches)
+
+  if (candidate.perceivable && candidate.tooltips.some(matches)) return { usable: true }
+  if (seen && matches(heard)) return { usable: true }
+  if (seen && heard === '') return { hiddenFrom: SCREEN_READER_USERS }
+  if (seen) return { usable: true, leftOut: SCREEN_READER_USERS, heard }
+  if (matches(heard) && candidate.onlyHeardNames.some(matches)) return { usable: true, leftOut: PEOPLE_WITHOUT_SCREEN_READER }
+  if (matches(heard)) return { hiddenFrom: PEOPLE_WITHOUT_SCREEN_READER }
+  if (candidate.hiddenTexts.some(matches)) return { hiddenFrom: hiddenTextIsHeard(heard, name) ? PEOPLE_WITHOUT_SCREEN_READER : EVERYONE }
+  if (candidate.allText.some(matches)) return { hiddenFrom: EVERYONE }
+  return {}
 }
