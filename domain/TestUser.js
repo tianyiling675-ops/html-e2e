@@ -371,10 +371,14 @@ module.exports = async function (testUserOptions) {
   }
 
   async function mustBeAbleTo (description) {
-    const options = await Promise.race([
-      waitFor(getActionButtonFor.bind(this, description)),
-      waitFor(getActionInputFor.bind(this, description))])
-    if (!options || options.length == 0) throw new Error(`User is not able to ${description}`)
+    await waitFor(noRunningProgress.bind(this))
+    const option = await stableElement({
+      find: () => findActionFor(description),
+      name: description,
+      interaction: 'check'
+    })
+
+    if (!option) throw new Error(`User is not able to ${description}`)
   }
 
   async function close () {

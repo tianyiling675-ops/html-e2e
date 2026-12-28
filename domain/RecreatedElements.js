@@ -1,11 +1,13 @@
 const consequenceForTheUser = {
   click: 'a click at that moment may have no effect',
+  check: 'what the user is looking for flickers',
   read: 'what the user is looking at flickers',
   write: 'what the user types at that moment is lost'
 }
 
 const interactionName = {
   click: 'click',
+  check: 'look for',
   read: 'read',
   write: 'write on'
 }
