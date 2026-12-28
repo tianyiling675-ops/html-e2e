@@ -169,6 +169,7 @@ module.exports = async function (testUserOptions) {
   async function writeUntilItStays (property, value) {
     const deadline = Date.now() + STABILITY_TIMEOUT_MS
     let input = await stablePropertyInput(property, 'write')
+    if (await cannotBeWritten(input)) throw new Error(`User is not able to write in "${property}"`)
     await typeInto(input, value)
     while (await isDetached(input) && Date.now() < deadline) {
       recreatedElements.note({ name: property, interaction: 'write' })
@@ -263,6 +264,10 @@ module.exports = async function (testUserOptions) {
     const attributeValue = await element.getAttribute(attribute)
     if (!attributeValue) return false
     return attributeValue.toLowerCase().trim() == value.toLowerCase()
+  }
+
+  async function cannotBeWritten (input) {
+    return await isDisabled(input) || await input.getAttribute('readonly') !== null
   }
 
   async function isDisabled(element){
