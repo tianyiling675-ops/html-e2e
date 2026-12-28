@@ -1,0 +1,90 @@
+const { TestUser } = require('../../index')
+const { expect } = require('chai')
+const FakeServer = require('../../libraries/fake-server')
+const { elements } = require('./elements')
+const { situations, NAME, FINDS_AND_USES_IT, FINDS_AND_USES_IT_WITH_A_REPORT_ON_CLOSING } = require('./situations')
+const { interactions } = require('./interactions')
+const notApplicable = require('./notApplicable')
+
+describe('every element in every situation', function () {
+  let server, user
+
+  this.beforeEach(async function () {
+    server = await FakeServer()
+    user = await TestUser({ showBrowser: false })
+  })
+
+  this.afterEach(async function () {
+    await user.close()
+    await server.close()
+  })
+
+  for (const { element, situation, interaction, expected } of applicableCombinations()) {
+    it(`${interaction.name}: the user ${expected} a ${element.description} when ${situation.description}`, async function () {
+      await server.setBody(situation.page(element))
+      await user.open(server.url)
+      if (situation.before) await situation.before(user)
+
+      await interactionResult(interaction, expected)(user)
+
+      if (expected === FINDS_AND_USES_IT_WITH_A_REPORT_ON_CLOSING) await expectReportOnClose(situation.reportMentions)
+    })
+  }
+
+  it('every combination left out is still a real combination', function () {
+    const unused = notApplicable.filter(rule => !allCombinations().some(combination => excludedBy(rule, combination)))
+    expect(unused.map(rule => String(rule.situation)), 'These rules no longer leave anything out; remove them or fix the situation name').to.deep.equal([])
+  })
+
+  async function expectReportOnClose (problem) {
+    const report = await closeAndGetReport()
+    expect(report, `Closing should report "${NAME}" because of ${problem}, but nothing was reported`).to.be.a('string')
+    expect(report, `The report should name "${NAME}"`).to.include(`"${NAME}"`)
+    expect(report, `The report should mention ${problem}`).to.include(problem)
+  }
+
+  async function closeAndGetReport () {
+    try {
+      await user.close()
+    } catch (error) {
+      return error.message
+    }
+  }
+})
+
+function applicableCombinations () {
+  return allCombinations()
+    .filter(combination => !notApplicable.some(rule => excludedBy(rule, combination)))
+    .map(combination => ({ ...combination, expected: expectedOutcome(combination) }))
+}
+
+function allCombinations () {
+  return elements.flatMap(element =>
+    situations.flatMap(situation =>
+      interactions
+        .filter(interaction => interaction.on === element.kind)
+        .map(interaction => ({ element, situation, interaction }))))
+}
+
+function excludedBy (rule, { element, situation, interaction }) {
+  if (!matchesSituation(rule.situation, situation.description)) return false
+  if (rule.elements && !rule.elements(element)) return false
+  if (rule.interactions && !rule.interactions.includes(interaction.name)) return false
+  return true
+}
+
+function matchesSituation (ruleSituation, description) {
+  return ruleSituation instanceof RegExp ? ruleSituation.test(description) : ruleSituation === description
+}
+
+function expectedOutcome ({ element, situation, interaction }) {
+  const expected = typeof situation.expected === 'string' ? situation.expected : situation.expected[interaction.name]
+  if (!expected) throw new Error(`Nobody decided what should happen when the user does ${interaction.name} on a ${element.description} and ${situation.description}. Add it to the situation or leave it out in notApplicable.js with a reason.`)
+  return expected
+}
+
+function interactionResult (interaction, expected) {
+  const outcome = expected === FINDS_AND_USES_IT_WITH_A_REPORT_ON_CLOSING ? FINDS_AND_USES_IT : expected
+  if (!interaction[outcome]) throw new Error(`${interaction.name} does not know how to check that the user ${outcome} an element`)
+  return interaction[outcome]
+}
