@@ -11,9 +11,9 @@ const interactions = [
   {
     name: 'doAction',
     on: 'action',
-    [FINDS_AND_USES_IT]: async user => {
-      await user.doAction(NAME)
-      expect(await user.get('result'), `Doing "${NAME}" should take effect once the page has finished loading`).to.equal('clicked')
+    [FINDS_AND_USES_IT]: async (user, { name = NAME } = {}) => {
+      await user.doAction(name)
+      expect(await user.get('result'), `Doing "${name}" should take effect once the page has finished loading`).to.equal('clicked')
     },
     [DOES_NOT_FIND_IT]: user => expectToThrow(`"${NAME}" not found`, () => user.doAction(NAME)),
     [CANNOT_USE_IT_BECAUSE_IT_IS_HIDDEN]: user => expectToThrow(HIDDEN, () => user.doAction(NAME))
@@ -21,15 +21,15 @@ const interactions = [
   {
     name: 'mustBeAbleTo',
     on: 'action',
-    [FINDS_AND_USES_IT]: user => user.mustBeAbleTo(NAME),
+    [FINDS_AND_USES_IT]: (user, { name = NAME } = {}) => user.mustBeAbleTo(name),
     [DOES_NOT_FIND_IT]: user => expectToThrow(`User is not able to ${NAME}`, () => user.mustBeAbleTo(NAME)),
     [CANNOT_USE_IT_BECAUSE_IT_IS_HIDDEN]: user => expectToThrow(HIDDEN, () => user.mustBeAbleTo(NAME))
   },
   {
     name: 'get',
     on: 'field',
-    [FINDS_AND_USES_IT]: async user => {
-      expect(await user.get(NAME), `Reading "${NAME}" should give what the field shows once the page has finished loading`).to.equal(FIELD_VALUE)
+    [FINDS_AND_USES_IT]: async (user, { name = NAME, value = FIELD_VALUE } = {}) => {
+      expect(await user.get(name), `Reading "${name}" should give what the field shows once the page has finished loading`).to.equal(value)
     },
     [DOES_NOT_FIND_IT]: user => expectToThrow(`Property "${NAME}" not found`, () => user.get(NAME)),
     [CANNOT_USE_IT_BECAUSE_IT_IS_HIDDEN]: user => expectToThrow(HIDDEN, () => user.get(NAME))
@@ -37,9 +37,9 @@ const interactions = [
   {
     name: 'set',
     on: 'field',
-    [FINDS_AND_USES_IT]: async user => {
-      await user.set(NAME, NEW_VALUE)
-      expect(await user.get(NAME), `What the user writes in "${NAME}" should stay in the field`).to.equal(NEW_VALUE)
+    [FINDS_AND_USES_IT]: async (user, { name = NAME, value = NEW_VALUE } = {}) => {
+      await user.set(name, value)
+      expect(await user.get(name), `What the user writes in "${name}" should stay in the field`).to.equal(value)
     },
     [DOES_NOT_FIND_IT]: user => expectToThrow(`Property "${NAME}" not found`, () => user.set(NAME, NEW_VALUE)),
     [CANNOT_USE_IT_BECAUSE_IT_IS_HIDDEN]: user => expectToThrow(HIDDEN, () => user.set(NAME, NEW_VALUE)),

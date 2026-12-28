@@ -1,0 +1,63 @@
+const { TestUser } = require('../../index')
+const FakeServer = require('../../libraries/fake-server')
+const { elements } = require('./elements')
+const { interactions } = require('./interactions')
+const { FINDS_AND_USES_IT } = require('./situations')
+const { names, values } = require('./namesAndValues')
+
+describe('every element with names and values of every kind', function () {
+  let server, user
+
+  this.beforeEach(async function () {
+    server = await FakeServer()
+    user = await TestUser({ showBrowser: false })
+  })
+
+  this.afterEach(async function () {
+    await user.close()
+    await server.close()
+  })
+
+  for (const element of elements) {
+    for (const name of names) {
+      for (const interaction of interactionsOn(element)) {
+        it(`${interaction.name}: the user finds and uses a ${element.description} whose name ${name.description}`, async function () {
+          await server.setBody(element.render({ name: asHtmlText(name.shown) }))
+          await user.open(server.url)
+
+          await interaction[FINDS_AND_USES_IT](user, { name: name.said })
+        })
+      }
+    }
+  }
+
+  for (const element of elements.filter(element => element.kind === 'field')) {
+    for (const value of values.filter(value => !value.onlyIn || value.onlyIn(element))) {
+      it(`get: the user reads a ${element.description} whose value ${value.description}`, async function () {
+        await server.setBody(element.render({ name: 'notes', value: asHtmlText(value.value) }))
+        await user.open(server.url)
+
+        await interactionNamed('get')[FINDS_AND_USES_IT](user, { name: 'notes', value: value.value })
+      })
+
+      it(`set: the user writes in a ${element.description} a value that ${value.description}`, async function () {
+        await server.setBody(element.render({ name: 'notes' }))
+        await user.open(server.url)
+
+        await interactionNamed('set')[FINDS_AND_USES_IT](user, { name: 'notes', value: value.value })
+      })
+    }
+  }
+})
+
+function interactionsOn (element) {
+  return interactions.filter(interaction => interaction.on === element.kind)
+}
+
+function interactionNamed (name) {
+  return interactions.find(interaction => interaction.name === name)
+}
+
+function asHtmlText (text) {
+  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;')
+}
