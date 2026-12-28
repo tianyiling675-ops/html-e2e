@@ -1,3 +1,8 @@
+function whatIsMissing (leftOut, heard) {
+  if (heard !== undefined) return `${leftOut} hear "${heard}" instead`
+  return `${leftOut} cannot see it; it is only in aria-label or alternative text`
+}
+
 module.exports = function PartiallyPerceivedNames () {
   const noted = new Map()
 
@@ -16,11 +21,6 @@ module.exports = function PartiallyPerceivedNames () {
       '  https://www.w3.org/WAI/WCAG22/Understanding/label-in-name.html',
       '  https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html'
     ].join('\n')
-  }
-
-  function whatIsMissing (leftOut, heard) {
-    if (heard !== undefined) return `${leftOut} hear "${heard}" instead`
-    return `${leftOut} cannot see it; it is only in aria-label or alternative text`
   }
 
   return Object.freeze({ note, report })

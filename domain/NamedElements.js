@@ -2,7 +2,7 @@ const EVERYONE = 'everyone'
 const SCREEN_READER_USERS = 'screen reader users'
 const PEOPLE_WITHOUT_SCREEN_READER = 'people who do not use a screen reader'
 
-const CANDIDATES_SCRIPT = `
+const CANDIDATES_SCRIPT = String.raw`
   const kind = arguments[0]
 
   function perceivable (element) {
@@ -19,7 +19,7 @@ const CANDIDATES_SCRIPT = `
   }
 
   function referenced (element) {
-    const ids = (element.getAttribute('aria-labelledby') || '').split(/\\s+/).filter(Boolean)
+    const ids = (element.getAttribute('aria-labelledby') || '').split(/\s+/).filter(Boolean)
     return ids.map(id => document.getElementById(id)).filter(Boolean)
   }
 
@@ -88,6 +88,10 @@ function normalize (text) {
     .trim()
 }
 
+function hiddenTextIsHeard (heard, name) {
+  return normalize(heard).includes(normalize(name))
+}
+
 module.exports = function NamedElements (driver) {
   async function usable ({ kind, name }) {
     for (const candidate of await candidatesNamed({ kind, name })) {
@@ -131,10 +135,6 @@ module.exports = function NamedElements (driver) {
     if (candidate.hiddenTexts.some(matches)) return { hiddenFrom: hiddenTextIsHeard(heard, name) ? PEOPLE_WITHOUT_SCREEN_READER : EVERYONE }
     if (candidate.allText.some(matches)) return { hiddenFrom: EVERYONE }
     return {}
-  }
-
-  function hiddenTextIsHeard (heard, name) {
-    return normalize(heard).includes(normalize(name))
   }
 
   return Object.freeze({ usable, hiddenFrom, labelWithoutField })
