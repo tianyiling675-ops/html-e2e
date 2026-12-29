@@ -22,7 +22,7 @@ module.exports = [
     reason: 'A field is named by its label or placeholder; other ways of naming a field are issue #450'
   },
   {
-    situation: /^it shows only an (icon whose svg title|image|icon and its name is visually hidden text)/,
+    situation: /^it shows only an (icon whose svg title|image|icon and its name is (visually hidden|hidden) text)/,
     elements: inputButtons,
     reason: 'An input button can only show text in its value, not an image or other elements'
   },
@@ -35,6 +35,11 @@ module.exports = [
     situation: 'the page recreates it when the user focuses it',
     interactions: ['get', 'mustBeAbleTo'],
     reason: 'Reading a field or checking that an action is available does not focus anything'
+  },
+  {
+    situation: 'the page removes it as soon as the user presses it',
+    elements: fields,
+    reason: 'Fields are written in, not pressed'
   },
   {
     situation: 'two elements have the same name',

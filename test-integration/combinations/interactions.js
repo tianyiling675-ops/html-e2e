@@ -1,7 +1,7 @@
 const { expect } = require('chai')
 const expectToThrow = require('expect-to-throw')
 const { FIELD_VALUE } = require('./elements')
-const { NAME, FINDS_AND_USES_IT, DOES_NOT_FIND_IT, FINDS_IT_BUT_CANNOT_WRITE_IN_IT, CANNOT_USE_IT_BECAUSE_IT_IS_HIDDEN } = require('./situations')
+const { NAME, FINDS_AND_USES_IT, DOES_NOT_FIND_IT, FINDS_IT_BUT_CANNOT_WRITE_IN_IT, CANNOT_USE_IT_BECAUSE_IT_IS_HIDDEN, SEES_IT_DISAPPEAR_WHEN_PRESSING_IT } = require('./situations')
 
 const HIDDEN = `"${NAME}" is on the page but hidden`
 
@@ -16,7 +16,8 @@ const interactions = [
       expect(await user.get('result'), `Doing "${name}" should take effect once the page has finished loading`).to.equal('clicked')
     },
     [DOES_NOT_FIND_IT]: user => expectToThrow(`"${NAME}" not found`, () => user.doAction(NAME)),
-    [CANNOT_USE_IT_BECAUSE_IT_IS_HIDDEN]: user => expectToThrow(HIDDEN, () => user.doAction(NAME))
+    [CANNOT_USE_IT_BECAUSE_IT_IS_HIDDEN]: user => expectToThrow(HIDDEN, () => user.doAction(NAME)),
+    [SEES_IT_DISAPPEAR_WHEN_PRESSING_IT]: user => expectToThrow(`"${NAME}" disappeared when the user pressed it`, () => user.doAction(NAME))
   },
   {
     name: 'mustBeAbleTo',

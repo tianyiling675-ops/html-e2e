@@ -145,9 +145,9 @@ module.exports = async function (testUserOptions) {
     await press(element)
     while (await isDetached(element) && Date.now() < deadline) {
       await release()
-      recreatedElements.note({ name: description, interaction: 'click' })
       element = await stableElement({ find: () => findActionFor(description), name: description, interaction: 'click' })
-      if (!element) throw await notFoundError({ kind: 'action', name: description, message: `"${description}" not found` })
+      if (!element) throw new Error(`"${description}" disappeared when the user pressed it`)
+      recreatedElements.note({ name: description, interaction: 'click' })
       await press(element)
     }
     await release()
